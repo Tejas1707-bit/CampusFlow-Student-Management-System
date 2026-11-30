@@ -3,6 +3,7 @@ require("dotenv").config();
 
 const express = require("express");
 const cors = require("cors");
+const path = require("path");
 
 const studentRouter = require("./routes/studentRoutes.js");
 const connectDB = require("./config/db.js");
@@ -16,7 +17,7 @@ app.use(cors({
 
 app.use(express.json());
 
-// Student routes
+// Student API routes
 app.use("/students", studentRouter);
 
 // Custom middleware
@@ -43,12 +44,22 @@ app.get("/about", checkRequest, checkAdmin, (req, res) => {
     });
 });
 
-app.get("/", (req, res) => {
-    res.send("<h1>Welcome to our Page..!!</h1>");
-});
-
 app.get("/contact", (req, res) => {
     res.send("<h1>Contact Page:</h1>");
+});
+
+// Serve React production build
+const frontendPath = path.join(__dirname, "../frontend/dist");
+
+app.use(express.static(frontendPath));
+
+// React frontend fallback
+app.get(/.*/, (req, res, next) => {
+    if (req.path.startsWith("/students")) {
+        return next();
+    }
+
+    res.sendFile(path.join(frontendPath, "index.html"));
 });
 
 // 404 middleware
@@ -77,8 +88,10 @@ async function startServer() {
     try {
         await connectDB();
 
-        app.listen(3000, () => {
-            console.log("Server running on http://localhost:3000");
+        const PORT = process.env.PORT || 3000;
+
+        app.listen(PORT, () => {
+            console.log(`Server running on port ${PORT}`);
         });
     } catch (error) {
         console.error("Failed to start server:", error.message);
