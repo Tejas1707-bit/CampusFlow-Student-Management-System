@@ -1,36 +1,44 @@
 
 require("dotenv").config();
 
-const authRouter=require("./routes/authRoutes.js");
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
 
+const authRouter = require("./routes/authRoutes.js");
 const marksRouter = require("./routes/marksRoutes");
-
 const studentRouter = require("./routes/studentRoutes.js");
-const connectDB = require("./config/db.js");
-
 const attendanceRouter = require("./routes/attendanceRoutes");
 const timetableRouter = require("./routes/timetableRoutes");
 const reportsRouter = require("./routes/reportsRoutes");
 
+const connectDB = require("./config/db.js");
+
 const app = express();
 
-
 // Middleware
+const allowedOrigins = (
+    process.env.CORS_ORIGINS ||
+    "http://localhost:5173"
+)
+    .split(",")
+    .map(value => value.trim())
+    .filter(Boolean);
+
 app.use(cors({
     origin(origin, callback) {
-        const allowedOrigins = (process.env.CORS_ORIGINS || "http://localhost:5173")
-            .split(",")
-            .map((value) => value.trim())
-            .filter(Boolean);
-        if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+        if (!origin || allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+
         return callback(new Error("CORS origin not allowed"));
-    }
+    },
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"]
 }));
 
 app.use(express.json());
+
 
 app.use("/marks", marksRouter);
 
