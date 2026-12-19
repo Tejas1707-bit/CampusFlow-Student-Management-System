@@ -1,11 +1,16 @@
 const fs = require("fs");
 
 const Student=require("../models/studentModel");
+const User = require("../models/Users");
+const Attendance = require("../models/attendance");
+const Marks = require("../models/marks");
+const Timetable = require("../models/timetable");
 
 //get all students
 async function getAllStudents(req,res,next){
     try{
     const students=await Student.find();
+    console.log("Authenticated user:", req.user);
     res.json(students);
     }
     catch(err){
@@ -128,4 +133,33 @@ module.exports={
     updateStudent,
     deleteStudent
 };
+
+async function getOwnDashboard(req, res, next) {
+    try {
+        const account = await User.findById(req.user.userId).select("studentId").lean();
+        if (!account || account.studentId === undefined || account.studentId === null) {
+            return res.status(403).json({ message: "Student account is not linked to a student record" });
+        }
+        const student = await Student.findOne({ id: account.studentId }).lean();
+        if (!student) return res.status(404).json({ message: "Linked student record not found" });
+
+        const [attendance, marks, timetable] = await Promise.all([
+            Attendance.find({ studentId: account.studentId }).sort({ date: -1 }).lean(),
+            Marks.find({ studentId: account.studentId }).lean(),
+            Timetable.find({ course: student.course }).populate("teacher", "username").sort({ day: 1, startTime: 1 }).lean()
+        ]);
+        const present = attendance.filter((record) => record.status === "present").length;
+        const percentage = attendance.length ? Number(((present / attendance.length) * 100).toFixed(2)) : 0;
+        const results = marks.map((mark) => {
+            const resultPercentage = mark.maxMarks ? (mark.marks / mark.maxMarks) * 100 : 0;
+            const grade = resultPercentage >= 90 ? "A+" : resultPercentage >= 80 ? "A" : resultPercentage >= 70 ? "B" : resultPercentage >= 60 ? "C" : resultPercentage >= 40 ? "D" : "F";
+            return { ...mark, percentage: Number(resultPercentage.toFixed(2)), grade };
+        });
+        res.json({ student, attendance: { records: attendance, percentage, warning: attendance.length > 0 && percentage < 75 }, marks: results, timetable });
+    } catch (error) {
+        next(error);
+    }
+}
+
+module.exports.getOwnDashboard = getOwnDashboard;
 

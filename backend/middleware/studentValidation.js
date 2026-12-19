@@ -6,7 +6,26 @@ function studentValidation(req, res, next) {
         error.status=400;
         return next(error);
     }
+    if (typeof name!=="string"||name.trim()===""){
+        const error=new Error("Invalid student name");
+        error.status=400;
+        return next(error);
+    }
+    if (typeof course!=="string"||course.trim()===""){
+        const error=new Error("Invalid student course");
+        error.status=400;
+        return next(error);
+    }
 
+    const studentAge=Number(age);
+    if (!Number.isInteger(studentAge)||studentAge<1){
+        const error=new Error("Invalid student age");
+        error.status=400;
+        return next(error);
+    }
+    req.body.name=name.trim();
+    req.body.course=course.trim();
+    req.body.age=studentAge;
     next();
 }
 

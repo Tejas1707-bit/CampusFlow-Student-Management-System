@@ -4,7 +4,10 @@ const router=express.Router();
 const auth=require("../middleware/authMiddleware.js");
 
 const validateStudent=require("../middleware/studentValidation.js")
-const{getAllStudents,getStudentsId,createStudent,updateStudent,deleteStudent}=require("../controllers/studentController");
+const checkRole=require("../middleware/roleMiddleware.js");
+const{getAllStudents,getStudentsId,createStudent,updateStudent,deleteStudent,getOwnDashboard}=require("../controllers/studentController");
+
+router.get("/me/dashboard", auth, checkRole(["student"]), getOwnDashboard);
 
 //post login for authentication
 router.post("/login",(req,res)=>{
@@ -13,9 +16,16 @@ router.post("/login",(req,res)=>{
 
     if (username===process.env.ADMIN_USERNAME && password===process.env.ADMIN_PASSWORD){
         const token=jwt.sign(
-            {username:username},
-            process.env.JWT_SECRET
-        );
+            {
+            username:username,
+            role:"admin"
+    },
+        process.env.JWT_SECRET,
+        {
+            expiresIn:"1h"
+        }
+
+    );
         res.json({
             message:"Login successful",
             token:token
@@ -55,18 +65,18 @@ router.get("/about",(req,res)=>{
 });
 
 //GET id of student and details
-router.get("/:id",auth,getStudentsId);
+router.get("/:id",auth,checkRole(["admin","teacher"]),getStudentsId);
 
 //GET all students
-router.get("/",auth,getAllStudents);
+router.get("/",auth,checkRole(["admin","teacher"]),getAllStudents);
 
 //POST student create
-router.post("/",auth,validateStudent,createStudent);
+router.post("/",auth,checkRole(["admin"]),validateStudent,createStudent);
 
 //put updating record
-router.put("/:id",auth,validateStudent,updateStudent);
+router.put("/:id",auth,checkRole(["admin"]),validateStudent,updateStudent);
 
 //delete a id
-router.delete("/:id",auth,deleteStudent);
+router.delete("/:id",auth,checkRole(["admin"]),deleteStudent);
 
 module.exports = router;
