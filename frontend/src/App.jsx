@@ -209,6 +209,8 @@ function Icon({ name, size = 18 }) {
     arrow: <><path d="M5 12h14M13 6l6 6-6 6" /></>,
     chevron: <><path d="m9 18 6-6-6-6" /></>,
     check: <><path d="m5 12 4 4L19 6" /></>,
+    eye: <><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" /><circle cx="12" cy="12" r="2.5" /></>,
+    eyeOff: <><path d="M10.7 5.2A9.8 9.8 0 0 1 12 5c6 0 9.5 7 9.5 7a16.8 16.8 0 0 1-2.1 3.1M6.6 6.6C3.8 8.5 2.5 12 2.5 12s3.5 7 9.5 7a9.2 9.2 0 0 0 3-.5M3 3l18 18" /><path d="M9.9 9.8a3 3 0 0 0 4.3 4.3" /></>,
     settings: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.38 1.1V21h-4v-.09A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.38H3v-4h.09A1.7 1.7 0 0 0 4.6 8.6a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .38-1.1V3h4v.09A1.7 1.7 0 0 0 15.4 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9a1.7 1.7 0 0 0 .6 1 1.7 1.7 0 0 0 1.1.38H21v4h-.09A1.7 1.7 0 0 0 19.4 15Z" /></>,
   };
 
@@ -653,6 +655,7 @@ function LandingPage({ onSignIn, onSignUp }) {
 function LoginModal({ open, onClose, onLogin, saving, canClose }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   if (!open) return null;
   function handleSubmit(event) {
@@ -670,7 +673,12 @@ function LoginModal({ open, onClose, onLogin, saving, canClose }) {
         <p className="modal-description">Use your existing CampusFlow account to continue.</p>
         <form className="modal-form" onSubmit={handleSubmit}>
           <label>Username<input autoFocus autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value)} required /></label>
-          <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
+          <label>Password
+            <div className="password-field">
+              <input type={showPassword ? "text" : "password"} autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
+              <button type="button" className="password-toggle" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}><Icon name={showPassword ? "eyeOff" : "eye"} size={17} /></button>
+            </div>
+          </label>
           <button className="button button-dark modal-submit" disabled={saving}>{saving ? "Signing in..." : <>Sign in <Icon name="arrow" size={16} /></>}</button>
         </form>
       </section>
@@ -690,6 +698,8 @@ function SignUpModal({ open, onClose, onSuccess }) {
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   if (!open) return null;
 
@@ -749,8 +759,18 @@ function SignUpModal({ open, onClose, onSuccess }) {
           <label>Username<input value={form.username} onChange={(event) => setForm({ ...form, username: event.target.value })} required /></label>
           <label>Email<input type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required /></label>
           <div className="form-row">
-            <label>Password<input type="password" value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} required /></label>
-            <label>Confirm Password<input type="password" value={form.confirmPassword} onChange={(event) => setForm({ ...form, confirmPassword: event.target.value })} required /></label>
+            <label>Password
+              <div className="password-field">
+                <input type={showPassword ? "text" : "password"} value={form.password} onChange={(event) => setForm({ ...form, password: event.target.value })} required />
+                <button type="button" className="password-toggle" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword}><Icon name={showPassword ? "eyeOff" : "eye"} size={17} /></button>
+              </div>
+            </label>
+            <label>Confirm Password
+              <div className="password-field">
+                <input type={showConfirmPassword ? "text" : "password"} value={form.confirmPassword} onChange={(event) => setForm({ ...form, confirmPassword: event.target.value })} required />
+                <button type="button" className="password-toggle" onClick={() => setShowConfirmPassword((visible) => !visible)} aria-label={showConfirmPassword ? "Hide confirmed password" : "Show confirmed password"} aria-pressed={showConfirmPassword}><Icon name={showConfirmPassword ? "eyeOff" : "eye"} size={17} /></button>
+              </div>
+            </label>
           </div>
           <label>Role<select value={form.role} onChange={(event) => setForm({ ...form, role: event.target.value, studentId: "" })}>
             <option value="student">Student</option>
