@@ -2,7 +2,9 @@ name: CampusFlow CI
 
 on:
   push:
-    branches: [main]
+    branches:
+      -main
+      -feature/role-based-access
 
   pull_request:
     branches: [main]
